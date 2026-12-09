@@ -24,7 +24,7 @@ process run_epi2me_modkit {
     export PATH=/opt/custflow/epi2meuser/conda/bin:\$PATH
     
     # Check if modkit is available
-    which modkit || echo "modkit not found in PATH"
+    command -v ${params.modkit_bin} || echo "${params.modkit_bin} not found"
     
     # Check if input files exist
     if [ ! -f "${bam}" ]; then
@@ -37,7 +37,22 @@ process run_epi2me_modkit {
         exit 1
     fi
     
-    modkit pileup \
+    MODKIT="${params.modkit_bin}"
+    \$MODKIT --version
+
+    # modkit >= 0.6 pileup needs the modifications to count: 5mC and 5hmC, the m and h rows of earlier versions
+    MOD_ARGS=""
+    if \$MODKIT pileup --help 2>&1 | grep -q -- '--modified-bases'; then
+        MOD_ARGS="--modified-bases 5mC 5hmC"
+    fi
+
+    # Optional fixed pass threshold(s) instead of modkit's estimate
+    THRESHOLD_ARGS=""
+    for t in ${params.modkit_filter_threshold ?: ''}; do
+        THRESHOLD_ARGS="\$THRESHOLD_ARGS --filter-threshold \$t"
+    done
+
+    \$MODKIT pileup \
       ${bam} \
       ${sample_id}.wf_mods.bedmethyl \
       --ref ${reference_genome} \
@@ -45,7 +60,18 @@ process run_epi2me_modkit {
       --threads ${task.cpus} \
       --log-filepath ${sample_id}_modkit.log \
       --cpg \
-      --combine-strands
+      --combine-strands \
+      \$MOD_ARGS \
+      \$THRESHOLD_ARGS
+
+    # modkit < 0.5 can estimate a pass threshold of 1 for C (seen with SUP basecalls). Every explicit 5mC/5hmC
+    # call then fails and every CpG reads 0% methylated, which silently invalidates the methylation classes
+    # and MGMT status. Stop instead.
+    if grep -qE 'Using filter threshold 1 for C[.]|setting threshold 1 [(].*for base C' ${sample_id}_modkit.log; then
+        echo "ERROR: modkit estimated a pass threshold of 1 for C in ${sample_id}: all methylation calls would fail." >&2
+        echo "Use modkit >= 0.6 (--modkit_bin) or set a threshold, e.g. --modkit_filter_threshold 'C:0.9 A:1'." >&2
+        exit 1
+    fi
 
     gzip ${sample_id}.wf_mods.bedmethyl
 

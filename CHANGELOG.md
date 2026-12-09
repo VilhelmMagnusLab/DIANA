@@ -5,6 +5,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### `Fixed`
+- `run_epi2me_modkit`: methylation could read 0% at every CpG without any error. modkit 0.3.3 (in `modkit_latest.sif`) estimates the pass threshold from the first reads of each 1 Mb interval rather than from a random sample, and can estimate 1 for C (seen with a SUP-basecalled cfDNA sample, dorado `sup@v5.2.0`, `5mC_5hmC@v2`). Every 5mC/5hmC call then fails, so the methylation classes and MGMT status are invalid, while CNV, SV and SNV results are not affected. modkit itself handles this case from v0.5.0 ("Fallback to ML 254 when threshold is estimated as 1.0", revised in v0.5.1-rc1) and changed its read sampling in v0.6.2.
+  - The process now stops with an error when the modkit log shows a C threshold of 1.
+  - Added `params.modkit_filter_threshold` (default `null`: modkit estimates the threshold, as before) to set fixed pass thresholds, e.g. `"C:0.9 A:1"`.
+  - Added `params.modkit_bin` (default `modkit`: the one in `modkit_latest.sif`, as before) to run another modkit, e.g. a release binary >= 0.6, until the container is updated.
+  - `--modified-bases 5mC 5hmC` is added automatically when the modkit in use requires it (>= 0.6).
+  - With the defaults, a sample whose threshold is estimated normally gives the same output as before (byte-identical bedMethyl in a test run). With modkit 0.6.4, the whole pipeline ran and gave the same methylation classes and MGMT status as modkit 0.3.3 with the fixed threshold.
+  - Troubleshooting entry in README.md.
+
 ## [1.0.19] - 2026-09-11
 
 **Main changes since v1.0.18:**
