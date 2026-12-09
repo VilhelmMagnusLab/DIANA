@@ -884,6 +884,7 @@ Instead of manually checking and starting the pipeline for each sample, the moni
 1. **Container engine conflict**: Ensure only one container system is enabled
 2. **Missing reference files**: Download required external files
 3. **Permission issues**: Check container and file permissions
+4. **0% methylation at every CpG** (methylation classes and MGMT invalid, CNV/SV/SNV fine): modkit estimated a pass threshold of 1, so every 5mC call failed. `run_epi2me_modkit` now stops with an error in this case (see `<sample>_modkit.log`). Fix: run a modkit release >= 0.6 (`--modkit_bin /path/to/modkit`), or set a fixed threshold, e.g. `--modkit_filter_threshold 'C:0.9 A:1'` (a value close to the `pass_threshold` that `modkit summary` reports for the BAM)
 
 ### Verification Commands
 ```bash
