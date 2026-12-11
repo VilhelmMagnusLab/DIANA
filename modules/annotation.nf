@@ -909,6 +909,29 @@ process igv_tools {
     """
 }
 
+// Coverage of the SNV panel genes and hotspots: TSV outputs in routine_annotation/<sample>/coverage (not in the PDF),
+// so "no variant" can be told apart from "too little coverage to call" and from "not in the panel"
+process snv_panel_coverage {
+    publishDir "${params.output_path}/routine_annotation/${sample_id}/coverage", mode: "copy", overwrite: true
+
+    input:
+    tuple val(sample_id), path(roi_bam), path(roi_bam_bai), path(panel_bed), path(hotspots_bed)
+
+    output:
+    tuple val(sample_id), path("${sample_id}_snv_panel_coverage.tsv"), path("${sample_id}_snv_hotspot_coverage.tsv"), emit: panel_coverage_out
+
+    script:
+    """
+    snv_panel_coverage.sh \\
+        ${roi_bam} \\
+        ${panel_bed} \\
+        ${hotspots_bed} \\
+        ${params.snv_depth_threshold} \\
+        ${sample_id}_snv_panel_coverage.tsv \\
+        ${sample_id}_snv_hotspot_coverage.tsv
+    """
+}
+
 // Quality assessment and statistics using Cramino
 // Genomic region coverage plotting for EGFR, IDH1, and TERTp
 process plot_genomic_regions {
@@ -1272,6 +1295,7 @@ def clinvarindex_ch = Channel.value(file(params.clinvarindex))
 def hg38_cosmic100_ch = Channel.value(file(params.hg38_cosmic100))
 def hg38_cosmic100index_ch = Channel.value(file(params.hg38_cosmic100index))
 def tertp_variants_ch = Channel.value(file(params.tertp_variants))
+def snv_hotspots_bed_ch = Channel.value(file(params.snv_hotspots_bed ?: "${params.diana_dir}/assets/snv_panel/snv_hotspots.bed"))
 def ncbirefseq_ch = Channel.value(file(params.ncbirefseq))
 def gviz_data_ch = Channel.value(file(params.gviz_data))
 def cytoband_file_ch = Channel.value(file(params.cytoband_file))
@@ -1572,6 +1596,12 @@ workflow annotation {
                           file(params.reference_genome),
                           file("${params.reference_genome}.fai"))
                 }
+
+        // SNV panel / hotspot coverage: same roi.bam as igv_tools
+        snv_panel_coverage_channel = boosts_igv_channel
+            .map { sample_id, bam, bai, tertp_var, ncbi, ref, ref_bai -> tuple(sample_id, bam, bai) }
+            .combine(roi_protein_coding_bed_ch)
+            .combine(snv_hotspots_bed_ch)
 
         boosts_plot_genomic_regions_channel = (params.run_mode_order || params.run_mode_epiannotation) ?
             input_data.combine(gviz_data_ch).combine(cytoband_file_ch).map { args ->
@@ -1949,6 +1979,7 @@ workflow annotation {
             igv_tools(boosts_igv_channel)
         //    igv_tools.out.tertp_out_igv.view { "tertp output: $it" }
             plot_genomic_regions(boosts_plot_genomic_regions_channel)
+            snv_panel_coverage(snv_panel_coverage_channel)
         }
 
         // CNV analysis (now handles both CNV and RMD modes)
@@ -2402,6 +2433,7 @@ workflow annotation {
                 println "Running tertp analysis for RMD report..."
                 igv_tools(boosts_igv_channel)
                 plot_genomic_regions(boosts_plot_genomic_regions_channel)
+                snv_panel_coverage(snv_panel_coverage_channel)
             } else {
                 println "Reusing tertp outputs from earlier analysis"
             }

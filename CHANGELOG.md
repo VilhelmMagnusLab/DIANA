@@ -5,11 +5,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.20] - 2026-12-11
+
+**Main changes since v1.0.19:**
+1. ClairS-TO failures now stop the pipeline with an error instead of producing placeholder VCFs that looked like "no somatic variants".
+2. New containers: Sniffles 2.8.1 (`sniffles281`) and modkit 0.6.4 (`modkit:0.6.4`), which fixes the 0% methylation seen when modkit 0.3.3 estimated a pass threshold of 1.
+3. New per-sample SNV panel and hotspot coverage tables in `routine_annotation/<sample>/coverage/`, plus a versioned SNV panel gene list in `assets/snv_panel/`.
+4. TERT C250T is now labelled `Likely_pathogenic` (was `Benign`) in the TERTp track.
+
+### `Changed`
+- Sniffles2 container: `snifflesv252_update` (Sniffles 2.5.2) replaced by `vilhelmmagnuslab/sniffles281` (Sniffles 2.8.1, `sniffles281_latest.sif`).
+- Modkit container: `modkit_latest.sif` (modkit 0.3.3) replaced by `vilhelmmagnuslab/modkit:0.6.4` (`modkit_0.6.4.sif`). modkit 0.6.4 no longer estimates a pass threshold of 1 for C (see Fixed below); `--modified-bases 5mC 5hmC` is added automatically.
+- Dockerfiles for the new images: `dockerfiles/Dockerfilesniffles281` and `dockerfiles/Dockerfilemodkit064`.
+- Setup scripts (`setup_pipeline.sh`, `setup_singularity.sh`, `setup_docker.sh`) accept a pinned tag (`image:tag`, saved as `<name>_<tag>.sif`); images without a tag still pull `latest`.
+
+### `Added`
+- SNV panel coverage (new process `snv_panel_coverage`, script `bin/snv_panel_coverage.sh`, igv_report container). For each sample, from the ROI BAM used for SNV calling:
+  - `<sample>_snv_panel_coverage.tsv`: mean depth and % of bases at >= `snv_depth_threshold` for every panel region (whole gene spans).
+  - `<sample>_snv_hotspot_coverage.tsv`: minimum depth at 11 hotspots (IDH1 R132, IDH2 R140/R172, TERT C228T/C250T, H3-3A K27/G34, H3C2 K27, BRAF V600, PIK3CA E545/H1047), with positions checked against the GRCh38 reference.
+  - Both are published to `routine_annotation/<sample>/coverage/`.
+- The coverage tables are additional outputs only; they are not shown in the PDF report.
+- `assets/snv_panel/snv_panel_genes.tsv`: versioned, human-readable list of the SNV calling panel (gene, coordinates, strand, Ensembl ID, RefSeq transcript), generated from `roi.protein_coding.bed`. `assets/snv_panel/snv_hotspots.bed`: the hotspot list (`params.snv_hotspots_bed`).
+
 ### `Fixed`
+- `run_clairs_to`: a ClairS-TO failure was hidden (`|| echo ...`) and placeholder VCFs without a `#CHROM` header were written, so a failed run looked like "no somatic variants". The process now stops with an error if ClairS-TO exits non-zero, or if `snv.vcf.gz`/`indel.vcf.gz` is missing, not valid bgzip, or has no `#CHROM` header. It logs the number of records in each VCF and no longer ignores `tabix` errors. A run with no somatic variants is unaffected: ClairS-TO still writes headed, empty VCFs.
+- `TERTp_variants.bed`: TERT C250T was labelled `Benign`; it is now `Likely_pathogenic`, like C228T. This label is shown only in the TERTp igv-report track. The SNV table always keeps TERT upstream variants, whatever their ClinVar class. The file now ships in git as `assets/TERTp_variants.bed` (`params.tertp_variants` in `annotation.config`), so a `git pull` delivers it without a new reference download.
+- `copy_results_to_summary`: its input channels were combined without matching on sample, so with several samples a summary folder could receive another sample's files. The channels are now joined by `sample_id` (PR #8).
+- CNV plot (`bin/CNV_function_new_update.R`):
+  - Chromosome names in the calls and in `CNV_genes_tuned.csv` are normalised (no `chr` prefix, text) before they are joined. The join no longer fails when one side is read as integer (autosomes only) and the other as text (with chrX/chrY).
+  - Losses are now capped at -2.5 instead of -2, and the y-axis runs from -2.5 to 2.5. Gains are still capped at 2, drawn as triangles above the limit.
 - `run_epi2me_modkit`: methylation could read 0% at every CpG without any error. modkit 0.3.3 (in `modkit_latest.sif`) estimates the pass threshold from the first reads of each 1 Mb interval rather than from a random sample, and can estimate 1 for C (seen with a SUP-basecalled cfDNA sample, dorado `sup@v5.2.0`, `5mC_5hmC@v2`). Every 5mC/5hmC call then fails, so the methylation classes and MGMT status are invalid, while CNV, SV and SNV results are not affected. modkit itself handles this case from v0.5.0 ("Fallback to ML 254 when threshold is estimated as 1.0", revised in v0.5.1-rc1) and changed its read sampling in v0.6.2.
   - The process now stops with an error when the modkit log shows a C threshold of 1.
   - Added `params.modkit_filter_threshold` (default `null`: modkit estimates the threshold, as before) to set fixed pass thresholds, e.g. `"C:0.9 A:1"`.
-  - Added `params.modkit_bin` (default `modkit`: the one in `modkit_latest.sif`, as before) to run another modkit, e.g. a release binary >= 0.6, until the container is updated.
+  - Added `params.modkit_bin` (default `modkit`: the one in the modkit container, now `modkit_0.6.4.sif`) to run another modkit binary.
   - `--modified-bases 5mC 5hmC` is added automatically when the modkit in use requires it (>= 0.6).
   - With the defaults, a sample whose threshold is estimated normally gives the same output as before (byte-identical bedMethyl in a test run). With modkit 0.6.4, the whole pipeline ran and gave the same methylation classes and MGMT status as modkit 0.3.3 with the fixed threshold.
   - Troubleshooting entry in README.md.
@@ -409,7 +437,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Release Links
 
-[Unreleased]: https://github.com/VilhelmMagnusLab/DIANA/compare/v1.0.19...HEAD
+[Unreleased]: https://github.com/VilhelmMagnusLab/DIANA/compare/v1.0.20...HEAD
+[1.0.20]: https://github.com/VilhelmMagnusLab/DIANA/compare/v1.0.19...v1.0.20
 [1.0.19]: https://github.com/VilhelmMagnusLab/DIANA/compare/v1.0.18...v1.0.19
 [1.0.1]: https://github.com/VilhelmMagnusLab/nWGS_pipeline/compare/v1.0dev...v1.0.1
 [1.0dev]: https://github.com/VilhelmMagnusLab/nWGS_pipeline/releases/tag/v1.0dev 

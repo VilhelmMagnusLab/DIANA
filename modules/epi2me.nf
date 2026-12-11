@@ -256,7 +256,10 @@ process run_clairs_to {
         CLAIRSTO_PLATFORM="ont_r10_dorado_4khz"
     fi
 
-    # Run ClairS-TO (may produce empty VCFs if no variants found - this is normal)
+    # Run ClairS-TO. When no somatic variant is found it still exits 0 and writes snv.vcf.gz and
+    # indel.vcf.gz with a full header and no records. A non-zero exit is a technical failure:
+    # stop here instead of writing placeholder VCFs, which would look like "no variants detected".
+    CLAIRSTO_RC=0
     /opt/bin/run_clairs_to \
         --tumor_bam_fn=${roi_bam} \
         --ref_fn=${reference_genome} \
@@ -264,19 +267,33 @@ process run_clairs_to {
         --platform="\$CLAIRSTO_PLATFORM" \
         --output_dir=clairsto_output \
         --bed_fn=${roi_protein_coding_bed} \
-        --conda_prefix /opt/micromamba/envs/clairs-to || echo "ClairS-TO completed with warnings (possibly no variants found)"
-
-    # Ensure output files exist (create empty gzipped VCFs if missing)
-    if [ ! -f clairsto_output/snv.vcf.gz ]; then
-        echo "##fileformat=VCFv4.2" | bgzip > clairsto_output/snv.vcf.gz
-    fi
-    if [ ! -f clairsto_output/indel.vcf.gz ]; then
-        echo "##fileformat=VCFv4.2" | bgzip > clairsto_output/indel.vcf.gz
+        --conda_prefix /opt/micromamba/envs/clairs-to || CLAIRSTO_RC=\$?
+    if [ "\$CLAIRSTO_RC" -ne 0 ]; then
+        echo "ERROR: ClairS-TO failed for ${sample_id} (exit code \$CLAIRSTO_RC). Somatic SNV/indel calling did not complete." >&2
+        echo "See clairsto_output/run_clairs_to.log and clairsto_output/logs/ in this task's work directory." >&2
+        exit 1
     fi
 
-    # Create index files for the VCF files (required for downstream annotation)
-    tabix -p vcf clairsto_output/snv.vcf.gz || true
-    tabix -p vcf clairsto_output/indel.vcf.gz || true
+    # Validate both VCFs: present, intact bgzip, and a #CHROM header line
+    for VCF in clairsto_output/snv.vcf.gz clairsto_output/indel.vcf.gz; do
+        if [ ! -s "\$VCF" ]; then
+            echo "ERROR: ClairS-TO exited 0 but \$VCF is missing or empty for ${sample_id}." >&2
+            exit 1
+        fi
+        if ! bgzip -t "\$VCF"; then
+            echo "ERROR: \$VCF is not a valid bgzip file for ${sample_id} (truncated or corrupt)." >&2
+            exit 1
+        fi
+        if ! zcat "\$VCF" | grep -q '^#CHROM'; then
+            echo "ERROR: \$VCF has no #CHROM header line for ${sample_id}; not a valid VCF." >&2
+            exit 1
+        fi
+        echo "ClairS-TO \$VCF: \$(zcat "\$VCF" | grep -vc '^#' || true) variant records"
+    done
+
+    # Index the VCFs (required by downstream annotation)
+    tabix -f -p vcf clairsto_output/snv.vcf.gz
+    tabix -f -p vcf clairsto_output/indel.vcf.gz
 
     # remove tmp folder
     rm -rf clairsto_output/tmp*

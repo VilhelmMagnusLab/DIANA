@@ -28,7 +28,7 @@ dependencies:
 #   - ClairS-TO (in clairsto_amd64 container)
 #
 # Structural Variants:
-#   - Sniffles v2.5.2+ (in snifflesv252_update container)
+#   - Sniffles v2.8.1 (in sniffles281 container)
 #
 # Copy Number Variation:
 #   - QDNAseq (in qdnaseq_amd64 container)

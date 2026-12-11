@@ -71,14 +71,15 @@ echo "   This may take several minutes on first run..."
 pull_if_not_exists() {
     local image_name=$1
     # Extract just the image name from the repository path (e.g., "vilhelmmagnuslab/diana_default_images" -> "diana_default_images")
+    local image_tag="latest"; if [[ "$image_name" == *:* ]]; then image_tag="${image_name##*:}"; image_name="${image_name%:*}"; fi
     local image_basename=$(basename "$image_name")
-    local image_file="containers/${image_basename}_latest.sif"
+    local image_file="containers/${image_basename}_${image_tag}.sif"
     
     if [ -f "$image_file" ]; then
         echo "   ✓ $image_name already exists, skipping..."
     else
         echo "   Pulling $image_name..."
-        $SINGULARITY_CMD pull --dir containers/ docker://$image_name:latest
+        $SINGULARITY_CMD pull --dir containers/ docker://$image_name:$image_tag
     fi
 }
 
@@ -103,9 +104,9 @@ pull_if_not_exists "ensemblorg/ensembl-vep"
 
 # Epi2me images
 echo "Pulling Epi2me analysis images..."
-pull_if_not_exists "vilhelmmagnuslab/snifflesv252_update"
+pull_if_not_exists "vilhelmmagnuslab/sniffles281"
 pull_if_not_exists "vilhelmmagnuslab/qdnaseq_amd64"
-pull_if_not_exists "vilhelmmagnuslab/modkit"
+pull_if_not_exists "vilhelmmagnuslab/modkit:0.6.4"
 
 echo "✓ All Singularity/Apptainer images pulled successfully"
 

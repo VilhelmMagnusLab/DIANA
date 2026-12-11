@@ -67,14 +67,14 @@ This document lists all software tools, packages, and their versions used in the
 
 ### 2. Structural Variant Calling
 
-#### Sniffles v2 (`snifflesv252_update`)
+#### Sniffles v2 (`sniffles281`)
 **Purpose:** Structural variant detection from long-read alignments
 
 | Component | Version |
 |-----------|---------|
 | Base Image | ubuntu:22.04 |
 | Python | 3.10 |
-| sniffles | latest (pip) |
+| sniffles | 2.8.1 |
 | pysam | latest (pip) |
 | truvari | latest (pip) |
 | edlib | 1.3.9 |
@@ -170,7 +170,8 @@ This document lists all software tools, packages, and their versions used in the
 
 | Component | Version |
 |-----------|---------|
-| Container | modkit_latest.sif |
+| Container | modkit_0.6.4.sif |
+| modkit | 0.6.4 |
 | Purpose | Extract 5mC methylation calls from BAM |
 
 #### Sturgeon (`sturgeon_amd64_21jan`)

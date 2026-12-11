@@ -62,9 +62,9 @@ docker pull vilhelmmagnuslab/mgmt_nanopipe_amd64_18feb2025_cramoni:latest
 docker pull vilhelmmagnuslab/gviz_amd64ps:latest
 
 # Epi2me images
-docker pull vilhelmmagnuslab/snifflesv252_update_latest:latest
+docker pull vilhelmmagnuslab/sniffles281:latest
 docker pull vilhelmmagnuslab/qdnaseq_amd64_latest:latest
-docker pull vilhelmmagnuslab/modkit_latest:latest
+docker pull vilhelmmagnuslab/modkit:0.6.4
 ```
 
 ### 2. Create Directory Structure
@@ -131,9 +131,9 @@ The nWGS pipeline supports three main modes:
 | Markdown | `vilhelmmagnuslab/markdown_images_28feb2025` | Report generation |
 | Cramino | `vilhelmmagnuslab/mgmt_nanopipe_amd64_18feb2025_cramoni` | Quality assessment |
 | Gviz | `vilhelmmagnuslab/gviz_amd64ps` | Genomic visualization |
-| Sniffles2 | `vilhelmmagnuslab/snifflesv252_update_latest` | SV calling (Epi2me) |
+| Sniffles2 | `vilhelmmagnuslab/sniffles281` | SV calling (Epi2me) |
 | QDNAseq | `vilhelmmagnuslab/qdnaseq_amd64_latest` | CNV analysis (Epi2me) |
-| Modkit | `vilhelmmagnuslab/modkit_latest` | Modified base calling |
+| Modkit | `vilhelmmagnuslab/modkit:0.6.4` | Modified base calling |
 
 ## 🧪 Testing
 

@@ -754,7 +754,7 @@ setup_docker_containers() {
     # Function to pull Docker image if it doesn't exist
     pull_docker_if_not_exists() {
         local image_name=$1
-        local image_with_tag="${image_name}:latest"
+        local image_with_tag="${image_name}"; [[ "$image_name" == *:* ]] || image_with_tag="${image_name}:latest"
 
         if docker images --format "{{.Repository}}:{{.Tag}}" | grep -q "^${image_with_tag}$"; then
             echo -e "  ${GREEN}✓${NC} $image_with_tag already exists, skipping..."
@@ -768,7 +768,7 @@ setup_docker_containers() {
     # Function to pull an optional Docker image — never aborts setup on failure
     pull_docker_optional() {
         local image_name=$1
-        local image_with_tag="${image_name}:latest"
+        local image_with_tag="${image_name}"; [[ "$image_name" == *:* ]] || image_with_tag="${image_name}:latest"
 
         if docker images --format "{{.Repository}}:{{.Tag}}" | grep -q "^${image_with_tag}$"; then
             echo -e "  ${GREEN}✓${NC} $image_with_tag already exists, skipping..."
@@ -810,9 +810,9 @@ setup_docker_containers() {
 
     # Epi2me images
     echo "Epi2me analysis images:"
-    pull_docker_if_not_exists "vilhelmmagnuslab/snifflesv252_update"
+    pull_docker_if_not_exists "vilhelmmagnuslab/sniffles281"
     pull_docker_if_not_exists "vilhelmmagnuslab/qdnaseq_amd64"
-    pull_docker_if_not_exists "vilhelmmagnuslab/modkit"
+    pull_docker_if_not_exists "vilhelmmagnuslab/modkit:0.6.4"
     echo ""
 }
 
@@ -840,15 +840,16 @@ setup_singularity_containers() {
     # Function to pull image if it doesn't exist
     pull_singularity_if_not_exists() {
         local image_name=$1
+        local image_tag="latest"; if [[ "$image_name" == *:* ]]; then image_tag="${image_name##*:}"; image_name="${image_name%:*}"; fi
         local image_basename=$(basename "$image_name")
-        local image_file="${PIPELINE_DIR}/containers/${image_basename}_latest.sif"
+        local image_file="${PIPELINE_DIR}/containers/${image_basename}_${image_tag}.sif"
 
         if [ -f "$image_file" ]; then
             echo -e "  ${GREEN}✓${NC} $image_name already exists, skipping..."
         else
             echo -e "  ${CYAN}Pulling${NC} $image_name..."
 
-            $SINGULARITY_CMD pull --dir "${PIPELINE_DIR}/containers/" "docker://$image_name:latest" 2>&1 | \
+            $SINGULARITY_CMD pull --dir "${PIPELINE_DIR}/containers/" "docker://$image_name:$image_tag" 2>&1 | \
                 grep -v "INFO:" || true
 
             # Verify the image was downloaded
@@ -866,8 +867,9 @@ setup_singularity_containers() {
     # Function to pull an optional image — never aborts setup on failure
     pull_singularity_optional() {
         local image_name=$1
+        local image_tag="latest"; if [[ "$image_name" == *:* ]]; then image_tag="${image_name##*:}"; image_name="${image_name%:*}"; fi
         local image_basename=$(basename "$image_name")
-        local image_file="${PIPELINE_DIR}/containers/${image_basename}_latest.sif"
+        local image_file="${PIPELINE_DIR}/containers/${image_basename}_${image_tag}.sif"
 
         if [ -f "$image_file" ]; then
             echo -e "  ${GREEN}✓${NC} $image_name already exists, skipping..."
@@ -875,7 +877,7 @@ setup_singularity_containers() {
         fi
 
         echo -e "  ${CYAN}Pulling${NC} $image_name (optional)..."
-        $SINGULARITY_CMD pull --dir "${PIPELINE_DIR}/containers/" "docker://$image_name:latest" 2>&1 | \
+        $SINGULARITY_CMD pull --dir "${PIPELINE_DIR}/containers/" "docker://$image_name:$image_tag" 2>&1 | \
             grep -v "INFO:" || true
 
         if [ -f "$image_file" ]; then
@@ -884,7 +886,7 @@ setup_singularity_containers() {
             print_warning "Could not pull optional image: $image_name"
             print_info "This is only needed for VEP annotation (snv_annotator = \"vep\"); ANNOVAR (default) is unaffected."
             print_info "To install it later, run:"
-            print_info "  $SINGULARITY_CMD pull --dir ${PIPELINE_DIR}/containers/ docker://$image_name:latest"
+            print_info "  $SINGULARITY_CMD pull --dir ${PIPELINE_DIR}/containers/ docker://$image_name:$image_tag"
         fi
     }
 
@@ -912,9 +914,9 @@ setup_singularity_containers() {
 
     # Epi2me images
     echo "Epi2me analysis images:"
-    pull_singularity_if_not_exists "vilhelmmagnuslab/snifflesv252_update"
+    pull_singularity_if_not_exists "vilhelmmagnuslab/sniffles281"
     pull_singularity_if_not_exists "vilhelmmagnuslab/qdnaseq_amd64"
-    pull_singularity_if_not_exists "vilhelmmagnuslab/modkit"
+    pull_singularity_if_not_exists "vilhelmmagnuslab/modkit:0.6.4"
     echo ""
 }
 

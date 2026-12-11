@@ -60,9 +60,9 @@ singularity pull --dir containers/ docker://vilhelmmagnuslab/mgmt_nanopipe_amd64
 singularity pull --dir containers/ docker://vilhelmmagnuslab/gviz_amd64ps:latest
 
 # Epi2me images
-singularity pull --dir containers/ docker://vilhelmmagnuslab/snifflesv252_update:latest
+singularity pull --dir containers/ docker://vilhelmmagnuslab/sniffles281:latest
 singularity pull --dir containers/ docker://vilhelmmagnuslab/qdnaseq_amd64:latest
-singularity pull --dir containers/ docker://vilhelmmagnuslab/modkit:latest
+singularity pull --dir containers/ docker://vilhelmmagnuslab/modkit:0.6.4
 ```
 
 ### 2. Create Directory Structure
@@ -110,9 +110,9 @@ apptainer {
 | Markdown | `markdown_images_28feb2025_latest.sif` | Report generation |
 | Cramino | `mgmt_nanopipe_amd64_18feb2025_cramoni_latest.sif` | Quality assessment |
 | Gviz | `gviz_amd64ps_latest.sif` | Genomic visualization |
-| Sniffles2 | `snifflesv252_update_latest_latest.sif` | SV calling (Epi2me) |
+| Sniffles2 | `sniffles281_latest.sif` | SV calling (Epi2me) |
 | QDNAseq | `qdnaseq_amd64_latest_latest.sif` | CNV analysis (Epi2me) |
-| Modkit | `modkit_latest_latest.sif` | Modified base calling (Epi2me) |
+| Modkit | `modkit_0.6.4.sif` | Modified base calling (Epi2me) |
 
 ##  Testing
 

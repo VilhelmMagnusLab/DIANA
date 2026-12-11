@@ -63,7 +63,7 @@ mkdir -p data/humandb
 # Function to pull Docker image if it doesn't exist
 pull_if_not_exists() {
     local image_name=$1
-    local image_with_tag="${image_name}:latest"
+    local image_with_tag="${image_name}"; [[ "$image_name" == *:* ]] || image_with_tag="${image_name}:latest"
 
     if docker images --format "{{.Repository}}:{{.Tag}}" | grep -q "^${image_with_tag}$"; then
         echo "   ✓ $image_with_tag already exists, skipping..."
@@ -113,9 +113,9 @@ pull_if_not_exists "ensemblorg/ensembl-vep"
 
 # Epi2me images
 echo "Pulling Epi2me analysis images..."
-pull_if_not_exists "vilhelmmagnuslab/snifflesv252_update"
+pull_if_not_exists "vilhelmmagnuslab/sniffles281"
 pull_if_not_exists "vilhelmmagnuslab/qdnaseq_amd64"
-pull_if_not_exists "vilhelmmagnuslab/modkit"
+pull_if_not_exists "vilhelmmagnuslab/modkit:0.6.4"
 
 echo "✓ All Docker images pulled successfully"
 

@@ -1,0 +1,33 @@
+# Modkit 0.6.4 (CPU build)
+# Base image with Ubuntu 22.04
+FROM ubuntu:22.04
+
+ARG MODKIT_VERSION=0.6.4
+
+# Set the working directory inside the container
+WORKDIR /modkit
+
+# Install system dependencies (gzip/procps are used by the run_epi2me_modkit process)
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates \
+    curl \
+    gzip \
+    procps \
+    samtools \
+    tabix \
+    && rm -rf /var/lib/apt/lists/*
+
+# Download the prebuilt modkit release and install it in /opt/modkit
+RUN curl -fsSL -o modkit.tar.gz \
+        https://github.com/nanoporetech/modkit/releases/download/v${MODKIT_VERSION}/modkit_v${MODKIT_VERSION}_u16_x86_64.tar.gz && \
+    mkdir -p /opt/modkit && \
+    tar -xzf modkit.tar.gz -C /opt/modkit --strip-components=1 && \
+    chmod +x /opt/modkit/modkit && \
+    ln -s /opt/modkit/modkit /usr/local/bin/modkit && \
+    rm modkit.tar.gz
+
+# Verify installation (fail the build if modkit is broken)
+RUN modkit --version
+
+# Set the default command
+CMD ["bash"]

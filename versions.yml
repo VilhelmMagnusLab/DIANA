@@ -50,9 +50,9 @@ containers:
     databases: http://www.bio8.cs.hku.hk/clairs-to/databases/
 
   # Structural Variants
-  snifflesv252_update:
-    docker_image: vilhelmmagnuslab/snifflesv252_update_latest:latest
-    singularity_image: snifflesv252_update_latest.sif
+  sniffles281:
+    docker_image: vilhelmmagnuslab/sniffles281:latest
+    singularity_image: sniffles281_latest.sif
     purpose: Structural variant calling
     base_image: ubuntu:22.04
     tools:
@@ -121,11 +121,11 @@ containers:
 
   # Methylation
   modkit:
-    docker_image: vilhelmmagnuslab/modkit_latest:latest
-    singularity_image: modkit_latest.sif
+    docker_image: vilhelmmagnuslab/modkit:0.6.4
+    singularity_image: modkit_0.6.4.sif
     purpose: Modified base calling and methylation
     tools:
-      modkit: latest
+      modkit: 0.6.4
 
   sturgeon_amd64_21jan:
     docker_image: vilhelmmagnuslab/sturgeon_amd64_21jan_latest:latest

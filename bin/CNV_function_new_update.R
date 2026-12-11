@@ -38,17 +38,30 @@ plot_CNV_data <- function(calls_file, cnv_genes_tuned, segs_file, out_new_cnv_pl
   # Load custom gene annotation file (replaces the old annot_file)
   CNV_annotations <- read.delim(cnv_genes_tuned, header = TRUE, sep = ",")
 
+  # Chromosome identifiers may be inferred as integer when an annotation panel
+  # contains autosomes only, while Calls becomes character when chrX/chrY is
+  # present. Normalize both sides before joining.
+  Calls$Chr <- sub("^chr", "", as.character(Calls$Chr), ignore.case = TRUE)
+  CNV_annotations$Chr <- sub("^chr", "", as.character(CNV_annotations$Chr), ignore.case = TRUE)
+  Calls$Start <- as.numeric(Calls$Start)
+  CNV_annotations$Start <- as.numeric(CNV_annotations$Start)
+
   # Merge Calls and CNV annotations
   Calls <- left_join(Calls, CNV_annotations)
   Calls$Chr <- factor(Calls$Chr, levels = c(1:22, "X", "Y"))
 
   # Set plot limits and flag bins outside of limits
+  # Gains above lim are drawn as triangles at lim + offset; losses below
+  # -lim_low are drawn as triangles on the lower border of the y-axis.
   lim <- 2
+  lim_low <- 2.5
   offset <- 0.1
-  Calls$Log2ratio_Capped <- ifelse(abs(Calls$Log2ratio) > lim, sign(Calls$Log2ratio)*lim + sign(Calls$Log2ratio)*offset, Calls$Log2ratio)
-  Calls$Segs_Capped <- ifelse(abs(Calls$Seg) > lim, sign(Calls$Seg)*lim + sign(Calls$Seg)*offset, Calls$Seg)
-  Calls$flag <- abs(Calls$Log2ratio) > lim
-  Calls$flagSegs <- abs(Calls$Seg) > lim
+  Calls$Log2ratio_Capped <- ifelse(Calls$Log2ratio > lim, lim + offset,
+                            ifelse(Calls$Log2ratio < -lim_low, -lim_low, Calls$Log2ratio))
+  Calls$Segs_Capped <- ifelse(Calls$Seg > lim, lim + offset,
+                       ifelse(Calls$Seg < -lim_low, -lim_low, Calls$Seg))
+  Calls$flag <- Calls$Log2ratio > lim | Calls$Log2ratio < -lim_low
+  Calls$flagSegs <- Calls$Seg > lim | Calls$Seg < -lim_low
 
   # Add named column to identify genes with labels
   Calls <- Calls %>%
@@ -93,7 +106,7 @@ plot_CNV_data <- function(calls_file, cnv_genes_tuned, segs_file, out_new_cnv_pl
           strip.text.x = element_text(size = 12),
           strip.background = element_blank(),
           panel.background = element_rect(colour = "grey", size = 0.4)) +
-    scale_y_continuous(minor_breaks = 0, limits = c(-2, 2.5)) +
+    scale_y_continuous(minor_breaks = 0, limits = c(-lim_low, 2.5)) +
     scale_color_gradient2(
       name = "Log2ratio",
       low = "blue",

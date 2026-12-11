@@ -28,11 +28,11 @@ The current release is tested exclusively on x86_64 Linux systems. ARM64 platfor
 |----------------|---------|-----------|-------------|
 | **clair3_amd64** | SNV calling | Clair3, samtools 1.15.1 | epi2me.config, annotation.config |
 | **clairsto_amd64** | Somatic SNV calling | ClairS-TO, bcftools | epi2me.config, annotation.config |
-| **snifflesv252_update** | Structural variants | Sniffles v2.5.2, truvari | epi2me.config |
+| **sniffles281** | Structural variants | Sniffles v2.8.1, truvari | epi2me.config |
 | **qdnaseq_amd64** | CNV detection | QDNAseq, R 4.3.2 | epi2me.config |
 | **ace_1.24.0** | Copy number estimation | ACE, QDNAseq | annotation.config |
 | **annotcnv_images_27feb1025** | CNV annotation | cramino 0.16.0, R 4.2.3 | annotation.config |
-| **modkit** | Methylation calling | modkit | epi2me.config |
+| **modkit** | Methylation calling | modkit 0.6.4 | epi2me.config |
 | **sturgeon_amd64_21jan** | Methylation classification | Sturgeon | annotation.config |
 | **mgmt_nanopipe_cramino** | BAM statistics | cramino 0.16.0 | epi2me.config |
 | **nanodx_images_3feb25** | NN classification | PyTorch 1.12.1 | annotation.config |
@@ -54,7 +54,7 @@ The current release is tested exclusively on x86_64 Linux systems. ARM64 platfor
 |---------|-----------|
 | run_epi2me_modkit | modkit |
 | run_epi2me_cnv | qdnaseq_amd64 |
-| run_epi2me_sv | snifflesv252_update |
+| run_epi2me_sv | sniffles281 |
 | run_clair3 | clair3_amd64 |
 | run_clairs_to | clairsto_amd64 |
 | cramino_report | mgmt_nanopipe_cramino |
